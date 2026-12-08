@@ -40,7 +40,7 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 12px;
-    width: 190px;
+    width: 200px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -68,6 +68,7 @@
     padding: 0;
   }
   .swatch.active { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .note { font-size: .75rem; color: var(--muted); margin-top: 6px; }
   .custom {
     display: flex;
     align-items: center;
@@ -129,7 +130,7 @@
     padding: 12px;
   }
   .layout {
-    --size: clamp(560px, calc(100vw - 290px), 1150px);
+    --size: clamp(560px, calc((100vw - 300px) / 1.07), 1150px);
     --c: 41;
     --r: 41;
     --cell: calc(var(--size) / var(--c));
@@ -139,7 +140,8 @@
   }
   .ruler {
     display: grid;
-    font-size: max(10px, calc(var(--cell) * 0.78));
+    font-size: max(10px, calc(var(--cell) * 0.68));
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
     user-select: none;
@@ -156,12 +158,12 @@
     width: var(--size);
     height: calc(var(--cell) * var(--r));
     display: grid;
-    border-top: 1px solid #b9b6ae;
-    border-left: 1px solid #b9b6ae;
+    border-top: 3px solid #6f6b63;
+    border-left: 3px solid #6f6b63;
     user-select: none;
     touch-action: manipulation;
   }
-  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .size-btn {
     flex: 1;
     font: inherit;
@@ -175,14 +177,17 @@
   .size-btn:hover { background: #f1f0ec; }
   .size-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
   .cell {
-    border-right: 1px solid #d9d6cf;
-    border-bottom: 1px solid #d9d6cf;
+    border-right: 2px solid #b4b0a7;
+    border-bottom: 2px solid #b4b0a7;
     background: #fff;
     cursor: pointer;
   }
   /* linhas-guia a cada 10 quadrados e no centro */
-  .cell.c10 { border-right-color: #9e9a91; }
-  .cell.r10 { border-bottom-color: #9e9a91; }
+  .cell.c10 { border-right: 3px solid #6f6b63; }
+  .cell.r10 { border-bottom: 3px solid #6f6b63; }
+  /* borda externa direita e de baixo */
+  .cell.cl { border-right: 3px solid #6f6b63; }
+  .cell.rl { border-bottom: 3px solid #6f6b63; }
   .cell:hover { box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
 
   .modal-bg {
@@ -233,17 +238,18 @@
     </div>
 
     <div>
-      <h2>Cor</h2>
+      <h2>Cor · Fio Náutico Círculo</h2>
       <div class="swatches" id="swatches"></div>
+      <div class="note">Tons aproximados. Confira na cartela de cores.</div>
       <div class="custom">
-        <input type="color" id="picker" value="#2f6f4f" aria-label="Escolher cor personalizada">
+        <input type="color" id="picker" value="#c2623e" aria-label="Escolher cor personalizada">
         <span>Cor personalizada</span>
       </div>
     </div>
 
     <div class="current">
       <span class="box" id="currentBox"></span>
-      <div>Cor atual<br><code id="currentHex"></code></div>
+      <div><span id="currentName">Cor atual</span><br><code id="currentHex"></code></div>
     </div>
 
     <div class="count" id="count">0 quadrados preenchidos</div>
@@ -293,19 +299,54 @@
 (function () {
   // c = colunas (largura), r = linhas (altura)
   const SIZES = [
-    { c: 33, r: 33 }, { c: 41, r: 41 }, { c: 42, r: 42 }, { c: 41, r: 80 }
+    { c: 33, r: 33 }, { c: 41, r: 41 }, { c: 42, r: 42 }, { c: 45, r: 45 }, { c: 41, r: 80 }
   ];
   const keyOf = (s) => `${s.c}x${s.r}`;
   const STORE_PREFIX = "grade-pintura-v2-";
+  // Cores do Fio Náutico (Círculo): código, nome e tom aproximado.
+  // O site da marca mostra só fotos das amostras, então os valores são estimativas.
   const PALETTE = [
-    "#000000", "#5f6368", "#c0392b", "#e67e22", "#f1c40f", "#27ae60",
-    "#2f6f4f", "#16a085", "#2980b9", "#1f3a93", "#8e44ad", "#d35490",
-    "#8b5a2b", "#f5cba7", "#a9dfbf", "#aed6f1", "#d7bde2", "#ffffff"
+    { cod: "8001", nome: "Branco",           hex: "#fbfaf6" },
+    { cod: "1074", nome: "Creme",            hex: "#f3e5c4" },
+    { cod: "7684", nome: "Porcelana",        hex: "#ead6c3" },
+    { cod: "7679", nome: "Amêndoa",          hex: "#d6b994" },
+    { cod: "7625", nome: "Castanha",         hex: "#9c6a42" },
+    { cod: "7831", nome: "Valência",         hex: "#ec8a35" },
+    { cod: "7529", nome: "Terracota",        hex: "#c2623e" },
+    { cod: "7404", nome: "Cobre",            hex: "#a8552d" },
+    { cod: "7382", nome: "Chocolate",        hex: "#57362a" },
+    { cod: "7393", nome: "Raiz",             hex: "#6e4a32" },
+    { cod: "7311", nome: "Tabaco",           hex: "#8a6843" },
+    { cod: "1289", nome: "Canário",          hex: "#f8e14a" },
+    { cod: "1402", nome: "Gema",             hex: "#f5b021" },
+    { cod: "4484", nome: "Brasa",            hex: "#e3542c" },
+    { cod: "3402", nome: "Vermelho-Círculo", hex: "#c8102e" },
+    { cod: "3456", nome: "Valentino",        hex: "#8c1c2f" },
+    { cod: "3862", nome: "Uva-passa",        hex: "#5a2340" },
+    { cod: "6011", nome: "Tulipa",           hex: "#f2a6b9" },
+    { cod: "6185", nome: "Pink",             hex: "#e0457f" },
+    { cod: "6581", nome: "Lilás",            hex: "#b8a2d3" },
+    { cod: "6290", nome: "Púrpura",          hex: "#6a2c7b" },
+    { cod: "2676", nome: "Verde-candy",      hex: "#a6dcc6" },
+    { cod: "2995", nome: "Surf",             hex: "#36b3c8" },
+    { cod: "2314", nome: "Royal",            hex: "#2755a8" },
+    { cod: "2829", nome: "Azul-bic",         hex: "#1d3b9b" },
+    { cod: "2856", nome: "Azul-marinho",     hex: "#1f2a45" },
+    { cod: "5247", nome: "Verde neon",       hex: "#8fe03a" },
+    { cod: "5767", nome: "Bandeira",         hex: "#1d9a4a" },
+    { cod: "5363", nome: "Esmeralda",        hex: "#0e7a5c" },
+    { cod: "5368", nome: "Militar",          hex: "#4f5a33" },
+    { cod: "5398", nome: "Musgo",            hex: "#727c3c" },
+    { cod: "8333", nome: "Pergaminho",       hex: "#e3dbc6" },
+    { cod: "8065", nome: "Granizo",          hex: "#d5d6d4" },
+    { cod: "8214", nome: "Alumínio",         hex: "#a8abad" },
+    { cod: "8797", nome: "Aço",              hex: "#6b7076" },
+    { cod: "8990", nome: "Preto",            hex: "#1c1c1c" }
   ];
 
   let C = 41, R = 41;
   let cells = [];          // null = vazio, ou "#rrggbb"
-  let color = "#2f6f4f";
+  let color = "#c2623e";
   let els = [], topEls = [], leftEls = [];
 
   const layout = document.getElementById("layout");
@@ -381,6 +422,8 @@
       d.className = "cell";
       if (isGuide(c + 1, C)) d.classList.add("c10");
       if (isGuide(r + 1, R)) d.classList.add("r10");
+      if (c === C - 1) d.classList.add("cl");
+      if (r === R - 1) d.classList.add("rl");
       d.dataset.i = i;
       d.style.background = cells[i] || "#fff";
       frag.appendChild(d);
@@ -446,19 +489,22 @@
   function setColor(hex) {
     color = hex.toLowerCase();
     currentBox.style.background = color;
+    const p = PALETTE.find(x => x.hex === color);
+    document.getElementById("currentName").textContent =
+      p ? `${p.nome} (${p.cod})` : "Cor personalizada";
     currentHex.textContent = color.toUpperCase();
     picker.value = color;
     swatchBox.querySelectorAll(".swatch").forEach(s =>
       s.classList.toggle("active", s.dataset.c === color));
     save();
   }
-  PALETTE.forEach(hex => {
+  PALETTE.forEach(({ cod, nome, hex }) => {
     const b = document.createElement("button");
     b.className = "swatch";
     b.style.background = hex;
-    b.dataset.c = hex.toLowerCase();
-    b.title = hex.toUpperCase();
-    b.setAttribute("aria-label", "Cor " + hex);
+    b.dataset.c = hex;
+    b.title = `${nome} (${cod})`;
+    b.setAttribute("aria-label", `${nome}, código ${cod}`);
     b.addEventListener("click", () => setColor(hex));
     swatchBox.appendChild(b);
   });
@@ -534,8 +580,8 @@
 
     if (document.getElementById("showLines").checked) {
       const style = (strong) => {
-        doc.setDrawColor(strong ? 150 : 205);
-        doc.setLineWidth(strong ? 0.25 : 0.12);
+        doc.setDrawColor(strong ? 90 : 160);
+        doc.setLineWidth(strong ? 0.6 : 0.3);
       };
       for (let k = 0; k <= C; k++) {
         style(k === 0 || k === C || isGuide(k, C));
@@ -546,8 +592,8 @@
         doc.line(x0, y0 + k * cell, x0 + W, y0 + k * cell);
       }
     } else {
-      doc.setDrawColor(150);
-      doc.setLineWidth(0.25);
+      doc.setDrawColor(90);
+      doc.setLineWidth(0.6);
       doc.rect(x0, y0, W, H, "S");
     }
     return doc.output("blob");
