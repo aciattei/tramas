@@ -4,13 +4,14 @@ Aplicativo web simples para pintar uma grade quadriculada e salvar o resultado e
 
 ## Funcionalidades
 
-- Três tamanhos de grade: 33×33, 41×41 e 42×42 (cada tamanho guarda seu próprio desenho)
+- Cinco tamanhos de grade: 33×33, 41×41, 42×42, 45×45 e 41×80 (41 colunas × 80 linhas); cada tamanho guarda seu próprio desenho
 - Linhas-guia a cada 10 quadrados e no centro
 - Réguas numeradas acima e à esquerda, com destaque da linha e coluna sob o mouse
-- Paleta com 18 cores e seletor de cor personalizada
+- Paleta com as 36 cores do Fio Náutico da Círculo (tons aproximados, com nome e código de cada cor) e seletor de cor personalizada
 - Clique em um quadrado vazio para pintá-lo; clique em um quadrado preenchido para apagá-lo
 - Botão "Limpar tudo"
-- Exportação para PDF (A4), com opção de incluir ou não as linhas da grade e as réguas
+- Botão "Salvar PDF…", que pede um nome para o arquivo antes de gerar o PDF (A4)
+- Opções para incluir ou não as linhas da grade e as réguas no PDF
 - O desenho fica salvo no navegador (localStorage) entre uma visita e outra
 
 ## Como usar
@@ -24,3 +25,4 @@ Não precisa instalar nada: tudo roda no navegador. A geração do PDF usa a bib
 
 - HTML, CSS e JavaScript puro
 - jsPDF 2.5.1
+
