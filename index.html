@@ -188,6 +188,12 @@
   /* borda externa direita e de baixo */
   .cell.cl { border-right: 3px solid #6f6b63; }
   .cell.rl { border-bottom: 3px solid #6f6b63; }
+  /* "Mostrar linhas da grade" desmarcado: some com as linhas internas, mantém a borda externa */
+  .board.no-lines { border-color: transparent; outline: 3px solid #6f6b63; }
+  .board.no-lines .cell { border-color: transparent; }
+  /* "Mostrar réguas numeradas" desmarcado */
+  .layout.no-rulers { grid-template-columns: 0 var(--size); grid-template-rows: 0 calc(var(--cell) * var(--r)); }
+  .layout.no-rulers .ruler { visibility: hidden; }
   .cell:hover { box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
 
   .modal-bg {
@@ -255,10 +261,16 @@
     <div class="count" id="count">0 quadrados preenchidos</div>
 
     <div>
+      <h2>Exibição (tela e PDF)</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="check"><input type="checkbox" id="showLines" checked> Mostrar linhas da grade</label>
+        <label class="check"><input type="checkbox" id="showRulers" checked> Mostrar réguas numeradas</label>
+      </div>
+    </div>
+
+    <div>
       <h2>Salvar em PDF</h2>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <label class="check"><input type="checkbox" id="showLines" checked> Mostrar linhas da grade</label>
-        <label class="check"><input type="checkbox" id="showRulers" checked> Incluir réguas numeradas</label>
         <button class="btn primary" id="savePdf">Salvar PDF…</button>
         <div class="status" id="status"></div>
       </div>
@@ -364,11 +376,10 @@
   const sizeBox = document.getElementById("sizes");
 
   // ---------- linhas-guia ----------
-  // Retorna true se a borda DEPOIS da posição k (1..N) deve ser reforçada:
-  // a cada 10 quadrados e em volta do centro (quadrado central se N for ímpar,
-  // linha central se N for par).
+  // Retorna true se a borda DEPOIS da posição k (1..N) deve ser reforçada.
+  // Só o centro é destacado: com N ímpar, as duas bordas da coluna/linha
+  // central; com N par, a linha que divide a grade ao meio.
   function isGuide(k, n) {
-    if (k % 10 === 0) return true;
     if (n % 2 === 1) { const m = (n + 1) / 2; return k === m - 1 || k === m; }
     return k === n / 2;
   }
@@ -598,6 +609,25 @@
     }
     return doc.output("blob");
   }
+
+  // ---------- opções de exibição (valem para a tela e para o PDF) ----------
+  const showLinesEl = document.getElementById("showLines");
+  const showRulersEl = document.getElementById("showRulers");
+  function applyView() {
+    board.classList.toggle("no-lines", !showLinesEl.checked);
+    layout.classList.toggle("no-rulers", !showRulersEl.checked);
+    try {
+      localStorage.setItem(STORE_PREFIX + "view",
+        JSON.stringify({ lines: showLinesEl.checked, rulers: showRulersEl.checked }));
+    } catch (_) {}
+  }
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE_PREFIX + "view") || "null");
+    if (v) { showLinesEl.checked = v.lines !== false; showRulersEl.checked = v.rulers !== false; }
+  } catch (_) {}
+  showLinesEl.addEventListener("change", applyView);
+  showRulersEl.addEventListener("change", applyView);
+  applyView();
 
   const saveBtn = document.getElementById("savePdf");
   let downloads = null;
